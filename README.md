@@ -1,89 +1,36 @@
 # Interest Rate Shock & Liquidity Gap Dashboard
 
-A simple banking risk dashboard built with Python, SQL (SQLite), Pandas and
-Streamlit. It compares interest rate exposure and contractual liquidity gaps
-using an illustrative bank balance sheet.
+Two questions about one sample bank: what happens to net interest income if rates
+move, and when does it run short of cash? Built with SQLite, Pandas and Streamlit.
 
-## What it does
+## Why I built this
 
-- Aggregates bank positions and cash flows into time buckets using SQL.
-- Simulates an interest rate shock from -500 to +500 basis points.
-- Estimates the annualized change in net interest income (NII).
-- Calculates liquidity gaps, cumulative cash balances and funding shortfalls.
-- Allows the user to adjust the opening cash buffer and export CSV results.
+My background in financial risk made me want to see both risks side by side,
+because a year-end total can look fine while an earlier period does not.
 
-## Run locally
+## What the sample data shows
 
-Requires Python 3.10 or newer. SQLite is included in Python.
+**Rates.** Within one year, 600 M TRY of assets and 800 M TRY of liabilities
+reprice. A +200 bp shock changes annual net interest income by (600 − 800) × 0.02 =
+−4 M TRY.
 
-```bash
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
-```
+**Liquidity.** The 12-month cumulative gap is +20 M TRY, yet it reaches −130 M TRY
+by day 90. With a 100 M TRY cash buffer the bank is still 30 M TRY short.
 
-## Financial methodology
+Repricing dates and cash-flow dates are kept in separate tables: a floating-rate
+loan can reset long before it is repaid.
 
-Amounts are in millions of Turkish lira (TRY).
-
-### Interest rate risk
-
-The 12-month repricing gap is rate-sensitive assets minus rate-sensitive
-liabilities. A rate-sensitive position reprices within 365 days.
-
-- Gap = 600 − 800 = −200 M TRY
-- Shock = +200 basis points = +0.02
-- Annualized change in NII = −200 × 0.02 = −4 M TRY
-
-A negative gap means the bank's modeled liabilities reprice more than its assets
-within the selected one-year window, so an upward rate shock reduces the
-estimated net interest income.
-
-### Liquidity risk
-
-Liquidity gap = contractual cash inflows − contractual cash outflows.
-
-| Maturity | Inflow | Outflow | Gap | Cumulative gap |
-| --- | ---: | ---: | ---: | ---: |
-| 0–30 days | 100 | 180 | -80 | -80 |
-| 31–90 days | 150 | 200 | -50 | -130 |
-| 91–180 days | 250 | 150 | 100 | -30 |
-| 181–365 days | 350 | 300 | 50 | 20 |
-
-Cash balance = opening cash buffer + cumulative gap. With an initial
-100 M TRY cash buffer, the lowest modeled bucket-end balance is -30 M TRY,
-indicating a peak funding shortfall of 30 M TRY even though the year-end
-cumulative gap is positive.
-
-### SQL
-
-The SQLite database is initialized in memory from `database.sql`. SQL uses
-`CASE WHEN`, `SUM`, `GROUP BY` and `ORDER BY` to aggregate the sample
-positions and cash flows.
-
-Repricing dates are distinct from contractual cash-flow dates: a floating-rate
-loan can reset its interest rate before principal is repaid.
-
-## Assumptions
-
-- Synthetic sample schedules, not a complete accounting balance sheet.
-- The interest shock is parallel and applied immediately and fully to all
-  positions repricing within one year. The NII impact is annualized, not
-  timing-adjusted or a forecast.
-- Liquidity analysis uses contractual principal flows at bucket endpoints.
-  No additional funding, behavioral runoff, intra-bucket timing, interest cash
-  flows, credit losses, operating costs or hedging are modeled.
-- Educational demonstration, not a regulatory liquidity measure.
-
-## Files
-
-- `app.py` — Streamlit dashboard
-- `calculations.py` — SQL queries and financial formulas
-- `database.sql` — sample bank schedules
-- `test_calculations.py` — calculation tests
-- `requirements.txt` — dependencies
-
-Run tests:
+## Run it
 
 ```bash
-python -m unittest -v
+pip install -r requirements.txt
+streamlit run app.py
 ```
+
+## Simplifications
+
+Parallel and immediate rate shock, contractual principal flows only, no deposit
+runoff, hedging or new funding. The data is synthetic and this is not a regulatory
+liquidity measure.
+
+Tests: `python -m unittest -v`
